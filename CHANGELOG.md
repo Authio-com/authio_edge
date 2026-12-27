@@ -4,7 +4,16 @@ All notable changes to `@useauthio/edge` are documented here. This
 project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.1] — 2026-12-27
+
+### Fixed
+- `apiUrl: "https://api.authio.com"`, as the README showed, rejected every
+  token because that host did not serve the signing keys. It now means
+  `https://identity.authio.com`, and the README shows the right address.
+
+### Added
+- Fetching the signing keys sends the library version and, when `projectId`
+  is set, the project id, so Authio can show which version an app runs.
 
 ### Security
 - When `projectId` is configured, a token with no `project_id` claim is now

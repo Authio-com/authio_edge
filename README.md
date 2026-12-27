@@ -24,7 +24,10 @@ pnpm add @useauthio/edge
 ```ts
 import { EdgeAuth } from "@useauthio/edge";
 
-const auth = new EdgeAuth({ apiUrl: "https://api.authio.com" });
+const auth = new EdgeAuth({
+  apiUrl: "https://identity.authio.com",
+  projectId: "proj_…", // only accept tokens issued for your project
+});
 
 export default {
   async fetch(req: Request) {
