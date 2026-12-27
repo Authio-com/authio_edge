@@ -11,9 +11,22 @@
  */
 
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { version } from "../package.json";
 
 /** Authio's production JWT issuer. */
 const DEFAULT_ISSUER = "https://identity.authio.com";
+/** Where Authio publishes its signing keys. */
+const DEFAULT_API_URL = "https://identity.authio.com";
+
+/**
+ * Earlier docs gave `https://api.authio.com`, the management API, which did
+ * not serve the signing keys: every token was rejected.
+ */
+function authCoreUrl(url: string): string {
+  const base = url.replace(/\/$/, "");
+  return base === "https://api.authio.com" ? DEFAULT_API_URL : base;
+}
+
 /** Authio's production JWT audience. */
 const DEFAULT_AUDIENCE = "authio";
 
@@ -83,8 +96,16 @@ export class EdgeAuth {
     this.issuer = opts.issuer ?? DEFAULT_ISSUER;
     this.audience = opts.audience ?? DEFAULT_AUDIENCE;
     this.jwks = createRemoteJWKSet(
-      new URL(opts.apiUrl.replace(/\/$/, "") + "/v1/auth/.well-known/jwks.json"),
-      { cooldownDuration: 30_000, cacheMaxAge: 600_000 },
+      new URL(authCoreUrl(opts.apiUrl) + "/v1/auth/.well-known/jwks.json"),
+      {
+        cooldownDuration: 30_000,
+        cacheMaxAge: 600_000,
+        // Tells Authio which library and version an app runs.
+        headers: {
+          "X-Authio-SDK": `edge/${version}`,
+          ...(opts.projectId ? { "X-Authio-Project": opts.projectId } : {}),
+        },
+      },
     );
   }
 
