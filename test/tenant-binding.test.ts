@@ -96,6 +96,40 @@ describe("EdgeAuth issuer/audience enforcement", () => {
   });
 });
 
+describe("EdgeAuth token kinds", () => {
+  it("refuses a machine-to-machine token as a user session by default", async () => {
+    const auth = new EdgeAuth({ apiUrl, projectId: "proj_victim" });
+    const byType = await mint({ sub: "client_svc", token_type: "m2m", project_id: "proj_victim" });
+    const byUse = await mint({ sub: "client_svc", token_use: "m2m", project_id: "proj_victim" });
+    expect(await auth.verify(byType)).toBeNull();
+    expect(await auth.verify(byUse)).toBeNull();
+  });
+
+  it("accepts a machine-to-machine token only with allowM2M, flagged as m2m", async () => {
+    const auth = new EdgeAuth({ apiUrl, projectId: "proj_victim", allowM2M: true });
+    const token = await mint({ sub: "client_svc", token_type: "m2m", project_id: "proj_victim" });
+    const session = await auth.verify(token);
+    expect(session?.userId).toBe("client_svc");
+    expect(session?.m2m).toBe(true);
+  });
+
+  it("does not flag a user session as m2m", async () => {
+    const auth = new EdgeAuth({ apiUrl, projectId: "proj_victim", allowM2M: true });
+    const session = await auth.verify(
+      await mint({ sub: "user_real", sid: "s1", token_use: "session", project_id: "proj_victim" }),
+    );
+    expect(session?.m2m).toBe(false);
+  });
+
+  it("refuses widget, developer and platform tokens", async () => {
+    const auth = new EdgeAuth({ apiUrl, projectId: "proj_victim", allowM2M: true });
+    for (const kind of ["widget", "developer", "platform"]) {
+      const token = await mint({ sub: "user_real", sid: "s1", kind, project_id: "proj_victim" });
+      expect(await auth.verify(token)).toBeNull();
+    }
+  });
+});
+
 describe("EdgeAuth tenant binding", () => {
   it("rejects a token minted for another project", async () => {
     const auth = new EdgeAuth({ apiUrl, projectId: "proj_victim" });

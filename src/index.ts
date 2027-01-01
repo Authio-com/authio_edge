@@ -59,6 +59,13 @@ export interface EdgeAuthOptions {
    * presenting that token here.
    */
   projectId?: string;
+  /**
+   * Accept machine-to-machine (client-credentials) tokens as sessions.
+   * Defaults to false. An M2M token's `sub` is a client_id, not a person,
+   * so it is refused unless this is set. When set, the session carries
+   * `m2m: true`.
+   */
+  allowM2M?: boolean;
 }
 
 export interface EdgeSession {
@@ -67,6 +74,8 @@ export interface EdgeSession {
   orgId: string | null;
   role: string | null;
   expiresAt: number;
+  /** True only for a client-credentials token accepted via `allowM2M`. */
+  m2m: boolean;
 }
 
 interface AuthioJwt extends JWTPayload {
@@ -75,6 +84,16 @@ interface AuthioJwt extends JWTPayload {
   act_role?: string;
   sid?: string;
   project_id?: string;
+  token_use?: string;
+  token_type?: string;
+  kind?: string;
+}
+
+/** Token kinds Authio signs that are never a user sign-in. */
+const NON_SESSION_KINDS = new Set(["platform", "developer", "widget"]);
+
+function isM2M(claims: AuthioJwt): boolean {
+  return claims.token_use === "m2m" || claims.token_type === "m2m";
 }
 
 export class EdgeAuth {
@@ -120,12 +139,16 @@ export class EdgeAuth {
       });
       const claims = payload as AuthioJwt;
       if (!this.tenantOk(claims)) return null;
+      if (claims.kind !== undefined && NON_SESSION_KINDS.has(claims.kind)) return null;
+      const m2m = isM2M(claims);
+      if (m2m && this.opts.allowM2M !== true) return null;
       return {
         sessionId: claims.sid ?? "",
         userId: claims.sub,
         orgId: claims.act_org ? claims.act_org : null,
         role: claims.act_role ? claims.act_role : null,
         expiresAt: typeof claims.exp === "number" ? claims.exp * 1000 : 0,
+        m2m,
       };
     } catch {
       return null;
