@@ -1,6 +1,6 @@
 {
   "name": "@useauthio/edge",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Verify Authio JWTs at the edge. Runtime-agnostic (Vercel Edge, Deno Deploy, Bun, Node, Cloudflare).",
   "author": "Authio",
   "license": "MIT",
